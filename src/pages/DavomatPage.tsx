@@ -29,8 +29,10 @@ import {
 import { EXCEL_EXTENSIONS } from '@/types/files'
 import {
   EMPTY_TUTOR_LABEL,
+  FAKULTET_OPTIONS,
   HOUR_OPTIONS,
   hourOptionByHours,
+  matchFakultet,
   type DavomatForm,
   type DavomatParseResult,
   type HourOptionHours,
@@ -165,9 +167,11 @@ export function DavomatPage() {
       const result = await parseDavomatExcel(file)
       setExcelFile(file)
       setParsed(result)
+      const fakultetMatch = matchFakultet(result.faculty)
       setForm((current) => ({
         ...current,
-        fakultet: result.faculty,
+        fakultet: fakultetMatch?.name ?? result.faculty,
+        dekan_name: fakultetMatch?.dekan ?? current.dekan_name,
         guruhlar_soni: String(result.guruhlar_soni),
         talabalar_soni: String(result.talabalar_soni),
         jami_qoldirilgan_soat: String(result.jami_qoldirilgan_soat),
@@ -199,6 +203,14 @@ export function DavomatPage() {
     setNotice(null)
     setParseError(null)
     setGenerateError(null)
+  }
+
+  function handleFakultetChange(value: string) {
+    const matched = matchFakultet(value)
+    patchForm({
+      fakultet: matched?.name ?? value,
+      dekan_name: matched?.dekan ?? '',
+    })
   }
 
   function handleHourChange(value: string) {
@@ -371,7 +383,7 @@ export function DavomatPage() {
                 label="Dekan (dekan_name)"
                 value={form.dekan_name}
                 onChange={(v) => patchForm({ dekan_name: v })}
-                placeholder="E.Ibadullayev"
+                placeholder="E.B. Ibadullayev"
               />
               <SelectField
                 label="Ogohlantirish soati"
@@ -408,11 +420,20 @@ export function DavomatPage() {
                   { value: 'bahorgi', label: 'bahorgi' },
                 ]}
               />
-              <Field
+              <SelectField
                 label="Fakultet (fakultet_nomi)"
                 value={form.fakultet}
-                onChange={(v) => patchForm({ fakultet: v })}
-                placeholder="Iqtisodiyot fakulteti"
+                onChange={handleFakultetChange}
+                options={[
+                  { value: '', label: 'Tanlang' },
+                  ...FAKULTET_OPTIONS.map((option) => ({
+                    value: option.name,
+                    label: option.name,
+                  })),
+                  ...(form.fakultet && !matchFakultet(form.fakultet)
+                    ? [{ value: form.fakultet, label: form.fakultet }]
+                    : []),
+                ]}
               />
               <DateField
                 label="NB davri — boshlanish"

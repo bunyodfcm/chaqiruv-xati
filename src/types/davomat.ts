@@ -66,3 +66,31 @@ export interface DavomatForm {
 export function hourOptionByHours(hours: HourOptionHours) {
   return HOUR_OPTIONS.find((option) => option.hours === hours) ?? HOUR_OPTIONS[1]
 }
+
+export const FAKULTET_OPTIONS = [
+  {
+    name: 'Ijtimoiy fanlar fakulteti',
+    dekan: 'S.R. Davletov',
+    match: ['ijtimoiy'],
+  },
+  {
+    name: 'Iqtisodiyot fakulteti',
+    dekan: 'E.B. Ibadullayev',
+    match: ['iqtisod'],
+  },
+  {
+    name: 'Tibbiyot fakulteti',
+    dekan: 'D.A. Umarov',
+    match: ['tibbiyot', 'tibbiy'],
+  },
+] as const
+
+export function matchFakultet(raw: string) {
+  const normalized = raw.trim().toLowerCase()
+  if (!normalized) return null
+  return (
+    FAKULTET_OPTIONS.find((option) =>
+      option.match.some((keyword) => normalized.includes(keyword)),
+    ) ?? null
+  )
+}
