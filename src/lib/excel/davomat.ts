@@ -97,6 +97,16 @@ function resolveColumnMap(
   return map
 }
 
+/** Avval guruh, keyin F.I.SH. (o‘zbek alifbosi). */
+export function compareDavomatStudents(
+  a: DavomatStudent,
+  b: DavomatStudent,
+): number {
+  const byGroup = a.group.localeCompare(b.group, 'uz', { numeric: true })
+  if (byGroup !== 0) return byGroup
+  return a.studentName.localeCompare(b.studentName, 'uz')
+}
+
 export function groupByTutor(students: DavomatStudent[]): DavomatTutorGroup[] {
   const named = new Map<string, DavomatStudent[]>()
   const unnamed: DavomatStudent[] = []
@@ -114,10 +124,16 @@ export function groupByTutor(students: DavomatStudent[]): DavomatTutorGroup[] {
 
   const groups: DavomatTutorGroup[] = [...named.entries()]
     .sort(([a], [b]) => a.localeCompare(b, 'uz'))
-    .map(([tutorName, rows]) => ({ tutorName, students: rows }))
+    .map(([tutorName, rows]) => ({
+      tutorName,
+      students: [...rows].sort(compareDavomatStudents),
+    }))
 
   if (unnamed.length > 0) {
-    groups.push({ tutorName: EMPTY_TUTOR_LABEL, students: unnamed })
+    groups.push({
+      tutorName: EMPTY_TUTOR_LABEL,
+      students: [...unnamed].sort(compareDavomatStudents),
+    })
   }
 
   return groups

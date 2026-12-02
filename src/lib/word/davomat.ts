@@ -10,6 +10,7 @@ import {
   DAVOMAT_TEMPLATE_NAME,
   DAVOMAT_TEMPLATE_PATH,
 } from '@/lib/word/constants'
+import { compareDavomatStudents } from '@/lib/excel/davomat'
 import type {
   DavomatForm,
   DavomatParseResult,
@@ -65,7 +66,7 @@ export function buildIlovalar(
     tyutor_ismi: group.tutorName,
     jadvaldagi_talabalar_soni: group.students.length,
     jqs: group.students.reduce((sum, student) => sum + student.hours, 0),
-    talabalar: group.students.map((student, index) => ({
+    talabalar: [...group.students].sort(compareDavomatStudents).map((student, index) => ({
       num: index + 1,
       fullname: student.studentName,
       hemis_id: student.hemisId,
