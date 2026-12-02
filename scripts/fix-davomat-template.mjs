@@ -51,6 +51,9 @@ function fixParagraph(para) {
 
 xml = xml.replace(/<w:p[\s>][\s\S]*?<\/w:p>/g, fixParagraph)
 
+xml = xml.replace(/Iqtisodiyot fakulteti\s*/g, '{fakultet_nomi}')
+xml = xml.replace(/\{fakultet\}(?!_)/g, '{fakultet_nomi}')
+
 xml = xml.replace(
   /o‘quv yili kuzgi semestrida uzrli sabablarsiz 30 soat/g,
   'o‘quv yili {semestr} semestrida uzrli sabablarsiz {ogohlantirish_soati} soat',

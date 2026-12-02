@@ -409,9 +409,10 @@ export function DavomatPage() {
                 ]}
               />
               <Field
-                label="Fakultet"
+                label="Fakultet (fakultet_nomi)"
                 value={form.fakultet}
                 onChange={(v) => patchForm({ fakultet: v })}
+                placeholder="Iqtisodiyot fakulteti"
               />
               <DateField
                 label="NB davri — boshlanish"

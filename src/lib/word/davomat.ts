@@ -35,7 +35,7 @@ export interface DavomatIlovaPayload {
 
 export interface DavomatDocumentPayload {
   dekan_name: string
-  fakultet: string
+  fakultet_nomi: string
   ogohlantirish_soati: number
   ogohlantirish_soati_soz_bilan: string
   oquv_yili: string
@@ -102,7 +102,7 @@ export function buildDavomatPayload(
 
   return {
     dekan_name: form.dekan_name.trim(),
-    fakultet: form.fakultet.trim() || parsed.faculty,
+    fakultet_nomi: form.fakultet.trim() || parsed.faculty,
     ogohlantirish_soati: form.ogohlantirish_soati,
     ogohlantirish_soati_soz_bilan: wordsForHours(form.ogohlantirish_soati),
     oquv_yili: form.oquv_yili,
@@ -134,6 +134,49 @@ async function loadTemplateArrayBuffer(): Promise<ArrayBuffer> {
   return response.arrayBuffer()
 }
 
+function decodeXml(text: string): string {
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+}
+
+function encodeXml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+/** Word often splits `{tag}` across w:t runs; merge them so docxtemplater sees the tag. */
+function mergeSplitPlaceholders(xml: string): string {
+  return xml.replace(/<w:p[\s>][\s\S]*?<\/w:p>/g, (para) => {
+    const texts = [...para.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map(
+      (match) => decodeXml(match[1] ?? ''),
+    )
+    const plain = texts.join('')
+    if (!/\{[^{}]+\}/.test(plain)) return para
+
+    const tags = [...plain.matchAll(/\{[^{}]+\}/g)].map((match) => match[0])
+    const needsFix = tags.some((tag) => !texts.some((text) => text.includes(tag)))
+    if (!needsFix) return para
+
+    const open = para.match(/^<w:p[^>]*>/)?.[0] ?? '<w:p>'
+    const props = para.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)?.[0] ?? ''
+    const firstRPr =
+      para.match(/<w:r\b[^>]*>[\s\S]*?(<w:rPr>[\s\S]*?<\/w:rPr>)/)?.[1] ?? ''
+    const textRun = `<w:r>${firstRPr}<w:t xml:space="preserve">${encodeXml(plain)}</w:t></w:r>`
+    return `${open}${props}${textRun}</w:p>`
+  })
+}
+
+function ensureFakultetNomiPlaceholder(xml: string): string {
+  let next = xml.replace(/Iqtisodiyot fakulteti\s*/g, '{fakultet_nomi}')
+  next = next.replace(/\{fakultet\}(?!_)/g, '{fakultet_nomi}')
+  return mergeSplitPlaceholders(next)
+}
+
 export async function generateDavomatDocument(
   form: DavomatForm,
   parsed: DavomatParseResult,
@@ -141,6 +184,13 @@ export async function generateDavomatDocument(
   const payload = buildDavomatPayload(form, parsed)
   const content = await loadTemplateArrayBuffer()
   const zip = new PizZip(content)
+  const documentXml = zip.file('word/document.xml')
+  if (documentXml) {
+    zip.file(
+      'word/document.xml',
+      ensureFakultetNomiPlaceholder(documentXml.asText()),
+    )
+  }
   const doc = new Docxtemplater(zip, {
     paragraphLoop: true,
     linebreaks: true,
