@@ -357,13 +357,21 @@ export async function generateDavomatDocument(
   })
 }
 
+function safeFilePart(value: string): string {
+  return value
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export async function downloadDavomatDocument(
   form: DavomatForm,
   parsed: DavomatParseResult,
 ): Promise<void> {
   const blob = await generateDavomatDocument(form, parsed)
-  const safeYear = form.oquv_yili.replaceAll('/', '-')
-  saveAs(blob, `davomat-ogohlantirish-${safeYear}.docx`)
+  const faculty =
+    safeFilePart(form.fakultet.trim() || parsed.faculty) || 'davomat'
+  saveAs(blob, `${faculty}-${form.ogohlantirish_soati}.docx`)
 }
 
 export { DAVOMAT_TEMPLATE_NAME, DAVOMAT_TEMPLATE_PATH }
