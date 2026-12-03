@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Download, FileSpreadsheet, Trash2 } from 'lucide-react'
 import {
+  formatMuddati,
   formatNbDavr,
   formatUzLongDate,
   wordsForHours,
@@ -333,7 +334,14 @@ export function DavomatSessionCard({
               label="Bildirgi chiqqan sana"
               value={form.bildirgi_chiqqan_sana}
               onChange={(v) => patchForm({ bildirgi_chiqqan_sana: v })}
-              preview={formatUzLongDate(form.bildirgi_chiqqan_sana)}
+              preview={
+                [
+                  formatUzLongDate(form.bildirgi_chiqqan_sana),
+                  formatMuddati(form.bildirgi_chiqqan_sana),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              }
             />
             <DateField
               label="HEMIS dan olingan sana"

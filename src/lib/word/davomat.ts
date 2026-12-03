@@ -2,6 +2,7 @@ import Docxtemplater from 'docxtemplater'
 import { saveAs } from 'file-saver'
 import PizZip from 'pizzip'
 import {
+  formatMuddati,
   formatNbDavr,
   formatUzLongDate,
   wordsForHours,
@@ -34,6 +35,12 @@ export interface DavomatIlovaPayload {
   talabalar: DavomatStudentPayload[]
 }
 
+export interface DavomatTopshirishPayload {
+  num: number
+  tyutor_ismi: string
+  jadvaldagi_talabalar_soni: number
+}
+
 export interface DavomatDocumentPayload {
   dekan_name: string
   fakultet_nomi: string
@@ -49,7 +56,9 @@ export interface DavomatDocumentPayload {
   kurslar_kesimida: string
   hujjat_turi: string
   bildirgi_chiqqan_sana: string
+  muddati: string
   hemisdan_malumot_olingan_sana: string
+  topshirish: DavomatTopshirishPayload[]
   ilovalar: DavomatIlovaPayload[]
 }
 
@@ -57,6 +66,16 @@ function asNatural(value: string, fallback: number): string {
   const trimmed = value.trim()
   if (trimmed) return trimmed
   return String(fallback)
+}
+
+export function buildTopshirish(
+  tutors: DavomatTutorGroup[],
+): DavomatTopshirishPayload[] {
+  return tutors.map((group, index) => ({
+    num: index + 1,
+    tyutor_ismi: group.tutorName,
+    jadvaldagi_talabalar_soni: group.students.length,
+  }))
 }
 
 export function buildIlovalar(
@@ -122,7 +141,9 @@ export function buildDavomatPayload(
     kurslar_kesimida: form.kurslar_kesimida.trim() || parsed.kurslar_kesimida,
     hujjat_turi: form.hujjat_turi.trim() || option.hujjatTuri,
     bildirgi_chiqqan_sana: bildirgi,
+    muddati: formatMuddati(form.bildirgi_chiqqan_sana),
     hemisdan_malumot_olingan_sana: hemisSana,
+    topshirish: buildTopshirish(parsed.tutors),
     ilovalar: buildIlovalar(parsed.tutors),
   }
 }
@@ -172,6 +193,106 @@ function mergeSplitPlaceholders(xml: string): string {
   })
 }
 
+function topshirishTableXml(): string {
+  const borders = `
+    <w:tcBorders>
+      <w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+      <w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+      <w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+      <w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+    </w:tcBorders>`
+
+  function cell(text: string, width: number, opts?: { bold?: boolean; center?: boolean }) {
+    const bold = opts?.bold ? '<w:b/><w:bCs/>' : ''
+    const align = opts?.center ? 'center' : 'both'
+    const fill = opts?.bold
+      ? '<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>'
+      : ''
+    return `<w:tc>
+      <w:tcPr>
+        <w:tcW w:w="${width}" w:type="dxa"/>
+        ${borders}
+        ${fill}
+        <w:vAlign w:val="center"/>
+      </w:tcPr>
+      <w:p>
+        <w:pPr><w:jc w:val="${align}"/><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:pPr>
+        <w:r><w:rPr>${bold}<w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t xml:space="preserve">${encodeXml(text)}</w:t></w:r>
+      </w:p>
+    </w:tc>`
+  }
+
+  const header = `<w:tr>${[
+    cell('T/r', 700, { bold: true, center: true }),
+    cell('Tyutor F.I.SH.', 3600, { bold: true, center: true }),
+    cell('Talabalar soni', 1400, { bold: true, center: true }),
+    cell('Olib ketdi (imzo, sana)', 2150, { bold: true, center: true }),
+    cell('Qaytarib keltirdi (imzo, sana)', 2150, { bold: true, center: true }),
+  ].join('')}</w:tr>`
+
+  const loop = `<w:tr>${[
+    cell('{#topshirish}{num}', 700, { center: true }),
+    cell('{tyutor_ismi}', 3600),
+    cell('{jadvaldagi_talabalar_soni}', 1400, { center: true }),
+    cell('', 2150),
+    cell('{/topshirish}', 2150),
+  ].join('')}</w:tr>`
+
+  return `<w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="10000" w:type="dxa"/>
+      <w:tblBorders>
+        <w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+        <w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+        <w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+        <w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+      </w:tblBorders>
+      <w:tblLayout w:type="fixed"/>
+    </w:tblPr>
+    <w:tblGrid>
+      <w:gridCol w:w="700"/>
+      <w:gridCol w:w="3600"/>
+      <w:gridCol w:w="1400"/>
+      <w:gridCol w:w="2150"/>
+      <w:gridCol w:w="2150"/>
+    </w:tblGrid>
+    ${header}
+    ${loop}
+  </w:tbl>`
+}
+
+export function ensureTopshirishTable(xml: string): string {
+  if (xml.includes('{#topshirish}')) return xml
+
+  const pageBreak = `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`
+  const title = `<w:p>
+    <w:pPr><w:jc w:val="center"/><w:spacing w:before="200" w:after="200"/></w:pPr>
+    <w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>
+    <w:t>Tyutorlarga topshirish va qaytarish jadvali</w:t></w:r>
+  </w:p>`
+  const block = `${pageBreak}${title}${topshirishTableXml()}`
+
+  if (xml.includes('{#ilovalar}')) {
+    return xml.replace(
+      /(<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*\{#ilovalar\}(?:(?!<\/w:p>)[\s\S])*<\/w:p>)/,
+      `${block}$1`,
+    )
+  }
+
+  const annexIdx = xml.indexOf('{bildirgi_chiqqan_sana}')
+  if (annexIdx < 0) return xml
+  let pStart = xml.lastIndexOf('<w:p', annexIdx)
+  while (pStart >= 0) {
+    const ch = xml[pStart + 4]
+    if (ch === ' ' || ch === '>' || ch === '/') break
+    pStart = xml.lastIndexOf('<w:p', pStart - 1)
+  }
+  if (pStart < 0) return xml
+  return `${xml.slice(0, pStart)}${block}${xml.slice(pStart)}`
+}
+
 function ensureFakultetNomiPlaceholder(xml: string): string {
   let next = xml.replace(/Iqtisodiyot fakulteti\s*/g, '{fakultet_nomi}')
   next = next.replace(/\{fakultet\}(?!_)/g, '{fakultet_nomi}')
@@ -189,7 +310,9 @@ export async function generateDavomatDocument(
   if (documentXml) {
     zip.file(
       'word/document.xml',
-      ensureFakultetNomiPlaceholder(documentXml.asText()),
+      ensureTopshirishTable(
+        ensureFakultetNomiPlaceholder(documentXml.asText()),
+      ),
     )
   }
   const doc = new Docxtemplater(zip, {

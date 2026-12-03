@@ -39,6 +39,43 @@ function yearDayMonth(parts: { year: number; month: number; day: number }): stri
   return `${parts.year}-yil ${dayMonth(parts)}`
 }
 
+function isoToLocalDate(iso: string): Date | null {
+  const parts = parseIsoDate(iso)
+  if (!parts) return null
+  return new Date(parts.year, parts.month - 1, parts.day)
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+/** Yakshanba dam olish. Bildirgi sanasidan 5 ish kuni (shu kun ham kiradi). */
+export function addWorkingDaysInclusive(iso: string, workingDays: number): Date | null {
+  const start = isoToLocalDate(iso)
+  if (!start || workingDays < 1) return null
+
+  const cursor = new Date(start)
+  let counted = 0
+  for (let i = 0; i < 366; i++) {
+    if (cursor.getDay() !== 0) {
+      counted += 1
+      if (counted === workingDays) return cursor
+    }
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  return null
+}
+
+/** "2026-12-02" → "Imzolashni yakunlash sanasi 07.12.2026" */
+export function formatMuddati(bildirgiIso: string): string {
+  const deadline = addWorkingDaysInclusive(bildirgiIso, 5)
+  if (!deadline) return ''
+  const d = pad2(deadline.getDate())
+  const m = pad2(deadline.getMonth() + 1)
+  const y = deadline.getFullYear()
+  return `Imzolashni yakunlash sanasi ${d}.${m}.${y}`
+}
+
 /** "2026-10-21" → "2026-yil 21-oktabr" */
 export function formatUzLongDate(iso: string): string {
   const parts = parseIsoDate(iso)

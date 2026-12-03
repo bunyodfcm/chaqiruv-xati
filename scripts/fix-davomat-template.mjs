@@ -155,8 +155,20 @@ const bildirgi = content.slice(0, annexIndex)
 const annex = content.slice(annexIndex)
 
 const pageBreak = `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`
+const topshirishTitle = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="200" w:after="200"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:t>Tyutorlarga topshirish va qaytarish jadvali</w:t></w:r></w:p>`
+function topshirishCell(text, width, bold) {
+  const fill = bold
+    ? '<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>'
+    : ''
+  const b = bold ? '<w:b/><w:bCs/>' : ''
+  return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:tcBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/></w:tcBorders>${fill}<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr>${b}<w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t xml:space="preserve">${encodeXml(text)}</w:t></w:r></w:p></w:tc>`
+}
+const topshirishTable = `<w:tbl><w:tblPr><w:tblW w:w="10000" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="700"/><w:gridCol w:w="3600"/><w:gridCol w:w="1400"/><w:gridCol w:w="2150"/><w:gridCol w:w="2150"/></w:tblGrid><w:tr>${topshirishCell('T/r', 700, true)}${topshirishCell('Tyutor F.I.SH.', 3600, true)}${topshirishCell('Talabalar soni', 1400, true)}${topshirishCell('Olib ketdi (imzo, sana)', 2150, true)}${topshirishCell('Qaytarib keltirdi (imzo, sana)', 2150, true)}</w:tr><w:tr>${topshirishCell('{#topshirish}{num}', 700, false)}${topshirishCell('{tyutor_ismi}', 3600, false)}${topshirishCell('{jadvaldagi_talabalar_soni}', 1400, false)}${topshirishCell('', 2150, false)}${topshirishCell('{/topshirish}', 2150, false)}</w:tr></w:tbl>`
+
+const alreadyHasTopshirish = content.includes('{#topshirish}')
 const wrapped = [
   bildirgi,
+  ...(alreadyHasTopshirish ? [] : [pageBreak, topshirishTitle, topshirishTable]),
   `<w:p><w:r><w:t>{#ilovalar}</w:t></w:r></w:p>`,
   pageBreak,
   annex,
@@ -190,5 +202,6 @@ console.log(
 console.log('Has talabalar loop:', check.includes('{#talabalar}'))
 console.log('Has ilovalar loop:', check.includes('{#ilovalar}'))
 console.log('Has tyutor_ismi:', check.includes('{tyutor_ismi}'))
+console.log('Has topshirish loop:', check.includes('{#topshirish}'))
 console.log('Has num/fullname/cours/hour:', ['{num}', '{fullname}', '{cours}', '{hour}'].every((t) => check.includes(t)))
 console.log('Done:', outDocx)
