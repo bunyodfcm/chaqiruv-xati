@@ -83,15 +83,11 @@ export function formatUzLongDate(iso: string): string {
   return yearDayMonth(parts)
 }
 
-/** "2026-yil 21-sentabrdan 20-oktabrgacha bo‘lgan davr" */
-export function formatNbDavr(fromIso: string, toIso: string): string {
-  const from = parseIsoDate(fromIso)
+/** "semestr boshidan 30-noyabrgacha bo‘lgan davr" */
+export function formatNbDavr(toIso: string): string {
   const to = parseIsoDate(toIso)
-  if (!from || !to) return ''
-  if (from.year === to.year) {
-    return `${from.year}-yil ${dayMonth(from)}dan ${dayMonth(to)}gacha bo‘lgan davr`
-  }
-  return `${yearDayMonth(from)}dan ${yearDayMonth(to)}gacha bo‘lgan davr`
+  if (!to) return ''
+  return `semestr boşidan ${dayMonth(to)}gaça bo‘lgan davr`
 }
 
 export function currentAcademicStartYear(now = new Date()): number {

@@ -175,7 +175,7 @@ export function DavomatSessionCard({
     }
   }
 
-  const nbPreview = formatNbDavr(form.nb_davr_from, form.nb_davr_to)
+  const nbPreview = formatNbDavr(form.nb_davr_to)
   const unnamed = parsed.tutors.find(
     (group) => group.tutorName === EMPTY_TUTOR_LABEL,
   )
@@ -319,16 +319,10 @@ export function DavomatSessionCard({
               ]}
             />
             <DateField
-              label="NB davri — boshlanish"
-              value={form.nb_davr_from}
-              onChange={(v) => patchForm({ nb_davr_from: v })}
-              preview={nbPreview}
-            />
-            <DateField
               label="NB davri — tugash"
               value={form.nb_davr_to}
               onChange={(v) => patchForm({ nb_davr_to: v })}
-              preview={nbPreview}
+              preview={nbPreview || 'Masalan: semestr boshidan 30-noyabrgacha bo‘lgan davr'}
             />
             <DateField
               label="Bildirgi chiqqan sana"

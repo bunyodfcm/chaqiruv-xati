@@ -101,9 +101,9 @@ export function buildDavomatPayload(
   parsed: DavomatParseResult,
 ): DavomatDocumentPayload {
   const option = hourOptionByHours(form.ogohlantirish_soati)
-  const nbDavr = formatNbDavr(form.nb_davr_from, form.nb_davr_to)
+  const nbDavr = formatNbDavr(form.nb_davr_to)
   if (!nbDavr) {
-    throw new Error('NB davri uchun boshlanish va tugash sanalarini tanlang')
+    throw new Error('NB davri tugash sanasini tanlang')
   }
   const bildirgi = formatUzLongDate(form.bildirgi_chiqqan_sana)
   if (!bildirgi) {

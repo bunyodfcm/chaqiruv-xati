@@ -3,13 +3,13 @@ export const EMPTY_TUTOR_LABEL = 'Tyutor biriktirilmagan'
 export const HOUR_OPTIONS = [
   {
     hours: 18,
-    words: '18 (o‘n sakkiz)',
-    hujjatTuri: 'ogohlantirish',
+    words: '18 (ön sakkiz)',
+    hujjatTuri: 'ogohlantiriş',
   },
   {
     hours: 30,
-    words: '30 (o‘ttiz)',
-    hujjatTuri: 'qat’iy ogohlantirish (hayfsan)',
+    words: '30 (öttiz)',
+    hujjatTuri: 'qat’iy ogohlantiriş (hayfsan)',
   },
 ] as const
 
@@ -69,7 +69,7 @@ export function hourOptionByHours(hours: HourOptionHours) {
 
 export const FAKULTET_OPTIONS = [
   {
-    name: 'Ijtimoiy fanlar fakulteti',
+    name: 'Ijtimoiy-gumanitar fanlar fakulteti',
     dekan: 'S.R. Davletov',
     match: ['ijtimoiy'],
   },
