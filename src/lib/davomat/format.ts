@@ -73,7 +73,7 @@ export function formatMuddati(bildirgiIso: string): string {
   const d = pad2(deadline.getDate())
   const m = pad2(deadline.getMonth() + 1)
   const y = deadline.getFullYear()
-  return `Imzolashni yakunlash sanasi ${d}.${m}.${y}`
+  return `Imzolaşni yakunlaş sanasi ${d}.${m}.${y}`
 }
 
 /** "2026-10-21" → "2026-yil 21-oktabr" */
