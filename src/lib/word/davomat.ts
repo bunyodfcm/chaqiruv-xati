@@ -293,6 +293,33 @@ export function ensureTopshirishTable(xml: string): string {
   return `${xml.slice(0, pStart)}${block}${xml.slice(pStart)}`
 }
 
+const TIGHT_CELL_MAR =
+  '<w:top w:w="0" w:type="dxa"/><w:left w:w="28" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="28" w:type="dxa"/>'
+
+/** Jadval kataklarini matnga yaqin: padding 0, qator balandligi avto, abzas orasi 0. */
+export function compactifyTables(xml: string): string {
+  let next = xml.replace(/<w:trHeight\b[^/]*\/>/g, '')
+  next = next.replace(/<w:trHeight\b[\s\S]*?<\/w:trHeight>/g, '')
+  next = next.replace(
+    /<w:tcMar>[\s\S]*?<\/w:tcMar>/g,
+    `<w:tcMar>${TIGHT_CELL_MAR}</w:tcMar>`,
+  )
+  next = next.replace(
+    /<w:tblCellMar>[\s\S]*?<\/w:tblCellMar>/g,
+    `<w:tblCellMar>${TIGHT_CELL_MAR}</w:tblCellMar>`,
+  )
+  return next.replace(/<w:tbl[\s>][\s\S]*?<\/w:tbl>/g, (table) => {
+    const space =
+      '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'
+    let compact = table.replace(/<w:spacing\b[^/]*\/>/g, '')
+    compact = compact.replace(/<w:pPr>/g, `<w:pPr>${space}`)
+    return compact.replace(
+      /<w:p(\s[^>]*)?>(?!<w:pPr>)/g,
+      `<w:p$1><w:pPr>${space}</w:pPr>`,
+    )
+  })
+}
+
 function ensureFakultetNomiPlaceholder(xml: string): string {
   let next = xml.replace(/Iqtisodiyot fakulteti\s*/g, '{fakultet_nomi}')
   next = next.replace(/\{fakultet\}(?!_)/g, '{fakultet_nomi}')
@@ -310,8 +337,10 @@ export async function generateDavomatDocument(
   if (documentXml) {
     zip.file(
       'word/document.xml',
-      ensureTopshirishTable(
-        ensureFakultetNomiPlaceholder(documentXml.asText()),
+      compactifyTables(
+        ensureTopshirishTable(
+          ensureFakultetNomiPlaceholder(documentXml.asText()),
+        ),
       ),
     )
   }
