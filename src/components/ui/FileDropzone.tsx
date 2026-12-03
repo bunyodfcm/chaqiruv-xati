@@ -7,6 +7,7 @@ interface FileDropzoneProps {
   title: string
   onFiles: (files: File[]) => void
   disabled?: boolean
+  compact?: boolean
 }
 
 export function FileDropzone({
@@ -15,6 +16,7 @@ export function FileDropzone({
   title,
   onFiles,
   disabled = false,
+  compact = false,
 }: FileDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -60,7 +62,9 @@ export function FileDropzone({
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
-      className={`relative cursor-pointer rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
+      className={`relative cursor-pointer rounded-2xl border-2 border-dashed px-6 text-center transition-colors ${
+        compact ? 'py-6' : 'py-12'
+      } ${
         disabled
           ? 'cursor-not-allowed border-ink-200 bg-ink-50 opacity-70'
           : isDragging
